@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Estado do Pedido de Material</title>
+<style>
+  :root {
+    --azul: #0b5fff;
+    --azul-escuro: #0a3f9e;
+    --cinza-fundo: #f4f6fb;
+    --cinza-texto: #3c4257;
+    --cinza-claro: #e3e8f0;
+    --verde: #1a7f37;
+    --laranja: #b95000;
+    --sombra: 0 2px 10px rgba(20, 30, 60, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--cinza-fundo);
+    color: var(--cinza-texto);
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  header h1 {
+    font-size: 1.6rem;
+    margin: 0 0 6px;
+    color: #1a2138;
+  }
+  header p {
+    margin: 0;
+    color: #6b7690;
+    font-size: 0.95rem;
+  }
+  .search-box {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: var(--sombra);
+    padding: 18px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .search-box input {
+    flex: 1;
+    min-width: 200px;
+    padding: 12px 14px;
+    border: 1px solid var(--cinza-claro);
+    border-radius: 10px;
+    font-size: 1rem;
+    outline: none;
+  }
+  .search-box input:focus {
+    border-color: var(--azul);
+  }
+  .search-box button {
+    padding: 12px 22px;
+    background: var(--azul);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .search-box button:hover { background: var(--azul-escuro); }
+  .search-box button:disabled { background: #9fb3d9; cursor: not-allowed; }
+
+  .hint {
+    text-align: center;
+    font-size: 0.82rem;
+    color: #8892a8;
+    margin-top: 10px;
+  }
+
+  #mensagem {
+    margin-top: 18px;
+    text-align: center;
+    color: #6b7690;
+    font-size: 0.95rem;
+  }
+  #mensagem.erro { color: #b3261e; }
+
+  .resultados { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: var(--sombra);
+    padding: 20px 22px;
+  }
+  .card-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card h2 {
+    font-size: 1.1rem;
+    margin: 0;
+    color: #1a2138;
+  }
+  .estado-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #e7f0ff;
+    color: var(--azul-escuro);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .linha-info {
+    margin-top: 10px;
+    font-size: 0.92rem;
+    color: var(--cinza-texto);
+  }
+  .linha-info strong { color: #1a2138; }
+  .entrega-ok { color: var(--verde); font-weight: 600; }
+  .entrega-pendente { color: var(--laranja); font-weight: 600; }
+
+  details {
+    margin-top: 12px;
+  }
+  details summary {
+    cursor: pointer;
+    font-size: 0.88rem;
+    color: var(--azul);
+    font-weight: 600;
+  }
+  .detalhes-tabela {
+    margin-top: 10px;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  .detalhes-tabela td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--cinza-claro);
+    vertical-align: top;
+  }
+  .detalhes-tabela td:first-child {
+    font-weight: 600;
+    color: #1a2138;
+    width: 40%;
+  }
+  .descricao-completa {
+    margin-top: 10px;
+    background: var(--cinza-fundo);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+    color: #4a5370;
+  }
+  .card-link {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 0.85rem;
+    color: var(--azul);
+    text-decoration: none;
+  }
+  .card-link:hover { text-decoration: underline; }
+
+  footer {
+    text-align: center;
+    margin-top: 40px;
+    font-size: 0.78rem;
+    color: #a3acc2;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Estado do Pedido de Material</h1>
+      <p>Consulta o ponto de situação do teu pedido pesquisando pelo email ou pelo nº de equipamento.</p>
+    </header>
+
+    <form class="search-box" id="form-pesquisa">
+      <input
+        type="text"
+        id="query"
+        placeholder="Ex: nome@empresa.com ou EQ-1234"
+        autocomplete="off"
+        required
+      />
+      <button type="submit" id="btn-pesquisar">Pesquisar</button>
+    </form>
+    <div class="hint">A pesquisa tem de corresponder exatamente ao email ou nº de equipamento do pedido.</div>
+
+    <div id="mensagem"></div>
+    <div class="resultados" id="resultados"></div>
+
+    <footer>Dados sincronizados a partir do Trello. Página apenas de consulta (sem edição).</footer>
+  </div>
+
+<script>
+  // ⚠️ CONFIGURAÇÃO: substitui pelo URL do teu Cloudflare Worker depois do deploy.
+  // Exemplo: "https://pedidos-material-status.o-teu-user.workers.dev/search"
+  const WORKER_SEARCH_URL = "https://pedidos-material-status.j-silvaz.workers.dev/search";
+
+  const form = document.getElementById("form-pesquisa");
+  const input = document.getElementById("query");
+  const btn = document.getElementById("btn-pesquisar");
+  const mensagem = document.getElementById("mensagem");
+  const resultadosEl = document.getElementById("resultados");
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatarData(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    return d.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric" });
+  }
+
+  function renderResultados(results) {
+    resultadosEl.innerHTML = "";
+    if (!results.length) {
+      mensagem.textContent = "Não foi encontrado nenhum pedido com esse email ou nº de equipamento.";
+      mensagem.className = "erro";
+      return;
+    }
+    mensagem.textContent = `${results.length} pedido(s) encontrado(s).`;
+    mensagem.className = "";
+
+    for (const r of results) {
+      const dataEntrega = formatarData(r.dataEntrega);
+      let entregaHtml = "";
+      if (dataEntrega) {
+        entregaHtml = `<div class="linha-info">📦 Data de entrega: <span class="${r.entregue ? "entrega-ok" : "entrega-pendente"}">${escapeHtml(dataEntrega)}${r.entregue ? " (concluído)" : ""}</span></div>`;
+      } else {
+        entregaHtml = `<div class="linha-info">📦 Data de entrega: <em>ainda não definida / não encomendado</em></div>`;
+      }
+
+      let detalhesLinhas = "";
+      const detalhes = r.detalhes || {};
+      for (const [chave, valor] of Object.entries(detalhes)) {
+        detalhesLinhas += `<tr><td>${escapeHtml(chave)}</td><td>${escapeHtml(valor)}</td></tr>`;
+      }
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-topo">
+          <h2>${escapeHtml(r.titulo)}</h2>
+          <span class="estado-badge">${escapeHtml(r.estado)}</span>
+        </div>
+        ${r.email ? `<div class="linha-info">✉️ Email: <strong>${escapeHtml(r.email)}</strong></div>` : ""}
+        ${r.equipamento ? `<div class="linha-info">🔧 Nº equipamento: <strong>${escapeHtml(r.equipamento)}</strong></div>` : ""}
+        ${entregaHtml}
+        ${detalhesLinhas ? `
+          <details>
+            <summary>Ver todos os detalhes</summary>
+            <table class="detalhes-tabela">${detalhesLinhas}</table>
+          </details>
+        ` : ""}
+        ${r.descricaoCompleta ? `
+          <details>
+            <summary>Ver descrição completa do cartão</summary>
+            <div class="descricao-completa">${escapeHtml(r.descricaoCompleta)}</div>
+          </details>
+        ` : ""}
+        ${r.link ? `<a class="card-link" href="${escapeHtml(r.link)}" target="_blank" rel="noopener">Abrir cartão no Trello →</a>` : ""}
+      `;
+      resultadosEl.appendChild(card);
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (q.length < 3) {
+      mensagem.textContent = "Escreve pelo menos 3 caracteres.";
+      mensagem.className = "erro";
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "A pesquisar...";
+    mensagem.textContent = "";
+    mensagem.className = "";
+    resultadosEl.innerHTML = "";
+
+    try {
+      const resp = await fetch(`${WORKER_SEARCH_URL}?q=${encodeURIComponent(q)}`);
+      const data = await resp.json();
+      if (!resp.ok) {
+        mensagem.textContent = data.error || "Ocorreu um erro na pesquisa.";
+        mensagem.className = "erro";
+      } else {
+        renderResultados(data.results || []);
+      }
+    } catch (err) {
+      mensagem.textContent = "Não foi possível contactar o serviço de pesquisa. Tenta novamente mais tarde.";
+      mensagem.className = "erro";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Pesquisar";
+    }
+  });
+</script>
+</body>
+</html>
