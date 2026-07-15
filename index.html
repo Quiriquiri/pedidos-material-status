@@ -164,14 +164,32 @@
     white-space: pre-wrap;
     color: #4a5370;
   }
-  .card-link {
-    display: inline-block;
+  .comentarios-lista {
     margin-top: 10px;
-    font-size: 0.85rem;
-    color: var(--azul);
-    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
-  .card-link:hover { text-decoration: underline; }
+  .comentario {
+    background: var(--cinza-fundo);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+  .comentario-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .comentario-topo strong { color: #1a2138; font-size: 0.85rem; }
+  .comentario-data { color: #8892a8; font-size: 0.78rem; white-space: nowrap; }
+  .comentario-texto {
+    margin-top: 4px;
+    white-space: pre-wrap;
+    color: #4a5370;
+  }
 
   footer {
     text-align: center;
@@ -233,6 +251,19 @@
     return d.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric" });
   }
 
+  function formatarDataHora(iso) {
+    if (!iso) return null;
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    return d.toLocaleString("pt-PT", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
   function renderResultados(results) {
     resultadosEl.innerHTML = "";
     if (!results.length) {
@@ -258,6 +289,25 @@
         detalhesLinhas += `<tr><td>${escapeHtml(chave)}</td><td>${escapeHtml(valor)}</td></tr>`;
       }
 
+      let comentariosHtml = "";
+      const comentarios = r.comentarios || [];
+      if (comentarios.length) {
+        comentariosHtml = comentarios
+          .map((c) => {
+            const dataC = formatarDataHora(c.data);
+            return `
+              <div class="comentario">
+                <div class="comentario-topo">
+                  <strong>${escapeHtml(c.autor)}</strong>
+                  ${dataC ? `<span class="comentario-data">${escapeHtml(dataC)}</span>` : ""}
+                </div>
+                <div class="comentario-texto">${escapeHtml(c.texto)}</div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
       const card = document.createElement("div");
       card.className = "card";
       card.innerHTML = `
@@ -280,7 +330,12 @@
             <div class="descricao-completa">${escapeHtml(r.descricaoCompleta)}</div>
           </details>
         ` : ""}
-        ${r.link ? `<a class="card-link" href="${escapeHtml(r.link)}" target="_blank" rel="noopener">Abrir cartão no Trello →</a>` : ""}
+        ${comentarios.length ? `
+          <details>
+            <summary>Ver comentários (${comentarios.length})</summary>
+            <div class="comentarios-lista">${comentariosHtml}</div>
+          </details>
+        ` : ""}
       `;
       resultadosEl.appendChild(card);
     }
